@@ -1,0 +1,20 @@
+#!/bin/bash
+# Default first-boot script (all clouds, Ubuntu 24.04): installs nginx and
+# serves a hello page on the app port so the load balancer health check and
+# the TESTPLAN smoke test have something to hit. Replace via var.user_data.
+set -euxo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+apt-get update -y
+apt-get install -y nginx
+
+cat > /var/www/html/index.html <<HTML
+<!doctype html>
+<h1>${project} / ${environment} / ${cloud}</h1>
+<p>host: $(hostname)</p>
+<p>managed by OpenTofu</p>
+HTML
+
+sed -i 's/listen 80 default_server;/listen ${app_port} default_server;/; s/listen \[::\]:80 default_server;/listen [::]:${app_port} default_server;/' /etc/nginx/sites-available/default
+systemctl enable nginx
+systemctl restart nginx

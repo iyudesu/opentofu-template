@@ -1,0 +1,32 @@
+# Zero-cost CI: formatting, drift guards, validate and every mocked test.
+# No cloud credentials are configured here on purpose - nothing can be created.
+name: tofu-ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.13.2
+          tofu_wrapper: false
+
+      - name: Cache providers
+        uses: actions/cache@v4
+        with:
+          path: ~/.tofu.d/plugin-cache
+          key: tofu-plugins-${{ hashFiles('**/main.tf', '**/versions.tf') }}
+
+      - name: Zero-cost checks
+        run: bash scripts/check.sh
