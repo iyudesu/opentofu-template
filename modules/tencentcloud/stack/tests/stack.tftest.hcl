@@ -19,7 +19,7 @@ mock_provider "tencentcloud" {
 mock_provider "random" {}
 
 variables {
-  name               = "fkt-dev-tencentcloud"
+  name               = "dojo-dev-tencentcloud"
   environment        = "dev"
   region             = "ap-bangkok"
   zones              = ["ap-bangkok-1", "ap-bangkok-2"]
@@ -65,6 +65,10 @@ run "all_features_dev_profile" {
   assert {
     condition     = output.summary.network.egress_ips == ["43.0.0.20"]
     error_message = "NAT EIP output is wrong."
+  }
+  assert {
+    condition     = module.network.nat_product_version == 2
+    error_message = "NAT must default to the Standard (cheaper) type."
   }
   assert {
     condition     = output.summary.sizes.vm == "S5.SMALL2" && output.summary.sizes.db == "2GB"

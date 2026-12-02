@@ -44,7 +44,7 @@ mock_provider "aws" {
 }
 
 variables {
-  name         = "fkt-dev-aws"
+  name         = "dojo-dev-aws"
   environment  = "dev"
   region       = "ap-southeast-1"
   zones        = ["ap-southeast-1a", "ap-southeast-1b"]
@@ -99,7 +99,7 @@ run "all_features_dev_profile" {
     error_message = "LB URL output is wrong."
   }
   assert {
-    condition     = module.kubernetes[0].kubeconfig_command == "aws eks update-kubeconfig --region ap-southeast-1 --name fkt-dev-aws"
+    condition     = module.kubernetes[0].kubeconfig_command == "aws eks update-kubeconfig --region ap-southeast-1 --name dojo-dev-aws"
     error_message = "kubeconfig command is wrong."
   }
   assert {

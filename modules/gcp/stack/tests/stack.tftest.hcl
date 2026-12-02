@@ -31,7 +31,7 @@ override_resource {
 }
 
 variables {
-  name         = "fkt-dev-gcp"
+  name         = "dojo-dev-gcp"
   environment  = "dev"
   region       = "asia-southeast1"
   zones        = ["asia-southeast1-a", "asia-southeast1-b"]
@@ -39,7 +39,7 @@ variables {
   account_id   = "mock-project"
   user_data    = "#!/bin/bash\necho hello"
   admin_cidrs  = ["203.0.113.10/32"]
-  tags         = { project = "fkt", environment = "dev", "Managed By" = "OpenTofu" }
+  tags         = { project = "dojo", environment = "dev", "Managed By" = "OpenTofu" }
   features = {
     nat_gateway   = true
     compute       = true
@@ -80,11 +80,11 @@ run "all_features_dev_profile" {
     error_message = "LB URL output is wrong."
   }
   assert {
-    condition     = output.summary.registry.url == "asia-southeast1-docker.pkg.dev/mock-project/fkt-dev-gcp-docker"
+    condition     = output.summary.registry.url == "asia-southeast1-docker.pkg.dev/mock-project/dojo-dev-gcp-docker"
     error_message = "Registry URL output is wrong."
   }
   assert {
-    condition     = output.summary.kubernetes.kubeconfig_command == "gcloud container clusters get-credentials fkt-dev-gcp --location asia-southeast1-a --project mock-project"
+    condition     = output.summary.kubernetes.kubeconfig_command == "gcloud container clusters get-credentials dojo-dev-gcp --location asia-southeast1-a --project mock-project"
     error_message = "Non-HA profile must use a zonal cluster."
   }
   assert {
@@ -119,7 +119,7 @@ run "prod_profile_uses_regional_cluster" {
   }
 
   assert {
-    condition     = output.summary.kubernetes.kubeconfig_command == "gcloud container clusters get-credentials fkt-dev-gcp --location asia-southeast1 --project mock-project"
+    condition     = output.summary.kubernetes.kubeconfig_command == "gcloud container clusters get-credentials dojo-dev-gcp --location asia-southeast1 --project mock-project"
     error_message = "HA profile must use a regional cluster."
   }
 }

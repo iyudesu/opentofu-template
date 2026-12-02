@@ -7,7 +7,7 @@
 # overrides, the default user-data, and every input guardrail.
 
 variables {
-  project     = "fkt"
+  project     = "dojo"
   environment = "dev"
   admin_cidrs = ["203.0.113.10/32"]
   features = {
@@ -63,7 +63,7 @@ run "derives_one_stack_per_enabled_cloud" {
     error_message = "Tencent zone derivation is wrong."
   }
   assert {
-    condition     = output.stacks.gcp.name == "fkt-dev-gcp" && output.stacks.tencentcloud.name == "fkt-dev-tc"
+    condition     = output.stacks.gcp.name == "dojo-dev-gcp" && output.stacks.tencentcloud.name == "dojo-dev-tc"
     error_message = "Naming convention broken."
   }
   assert {
@@ -75,7 +75,7 @@ run "derives_one_stack_per_enabled_cloud" {
     error_message = "Default tags missing."
   }
   assert {
-    condition     = strcontains(output.stacks.aws.user_data, "fkt / dev / aws") && strcontains(output.stacks.aws.user_data, "listen 80 default_server")
+    condition     = strcontains(output.stacks.aws.user_data, "dojo / dev / aws") && strcontains(output.stacks.aws.user_data, "listen 80 default_server")
     error_message = "Default user-data template not rendered."
   }
   assert {

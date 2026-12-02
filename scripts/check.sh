@@ -79,6 +79,7 @@ if [ "$QUICK" != "--quick" ]; then
 fi
 
 step "5. Optional linters (skipped when not installed)"
+# Will show error about dynamic provider, consider tofu -lint instead if needed 
 if command -v tflint >/dev/null; then (tflint --recursive --minimum-failure-severity=error && pass "tflint") || fail "tflint"; else echo "  skip tflint"; fi
 if command -v trivy >/dev/null; then (trivy config --exit-code 0 --severity HIGH,CRITICAL --quiet . && pass "trivy config (report only)") || true; else echo "  skip trivy"; fi
 

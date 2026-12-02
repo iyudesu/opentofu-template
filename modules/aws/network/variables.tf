@@ -1,5 +1,5 @@
 variable "name" {
-  description = "Name prefix for all resources, e.g. fkt-dev-aws."
+  description = "Name prefix for all resources, e.g. dojo-dev-aws."
   type        = string
 }
 

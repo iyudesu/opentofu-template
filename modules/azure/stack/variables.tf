@@ -6,7 +6,7 @@
 # ---------------------------------------------------------------------------
 
 variable "name" {
-  description = "Name prefix, e.g. fkt-dev-aws."
+  description = "Name prefix, e.g. dojo-dev-aws."
   type        = string
 }
 

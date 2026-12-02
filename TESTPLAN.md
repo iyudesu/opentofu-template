@@ -25,8 +25,15 @@ Work through the tiers **in order** and stop wherever you have seen enough. Ever
 1. Install the tools (macOS):
 
    ```bash
-   brew install opentofu jq        # required
-   brew install tflint trivy       # optional - check.sh uses them when present
+   # required
+   brew install opentofu jq
+   tofu --version
+   jq --version
+   # optional - check.sh uses them when present 
+   brew install --cask terraform-linters/tap/tflint
+   tflint --version
+   brew install trivy
+   trivy --version
    ```
 
    Check: `tofu version` must show **v1.9.0 or newer** (built and tested with 1.13.2). `python3` and `make` ship with macOS.
@@ -183,6 +190,8 @@ Each experiment should **fail**. Undo with `git checkout .` afterwards.
 
 ## Tier 3 - Minimal smoke deployment  [COSTS]
 
+> Per-cloud versions of Tiers 3-4, including profile setup and a verified clean-up, are in [docs/runbooks](docs/runbooks/README.md). The AWS steps below are the short form.
+
 Smallest real end-to-end test: AWS dev, network + NAT + 1 VM + ALB, **Kubernetes off**. Proves cloud-init, private subnets, NAT egress, security groups, the load balancer and its health checks with real resources.
 
 ### Before you start
@@ -232,7 +241,7 @@ A 1-hour test costs roughly USD 0.15. Confirm with the [AWS Pricing Calculator](
 
    ```bash
    cd envs/dev && tofu output endpoints && cd ../..
-   # { "aws" = { "app_url" = "http://fkt-dev-aws-alb-....elb.amazonaws.com", "kubeconfig" = null } }
+   # { "aws" = { "app_url" = "http://dojo-dev-aws-alb-....elb.amazonaws.com", "kubeconfig" = null } }
    ```
 
 4. Smoke test  **[FREE]** - the VM installs nginx on first boot, then the ALB health check must pass:
@@ -244,8 +253,8 @@ A 1-hour test costs roughly USD 0.15. Confirm with the [AWS Pricing Calculator](
    Expected within ~2-6 minutes:
 
    ```text
-   [aws] waiting for http://fkt-dev-aws-alb-....elb.amazonaws.com (up to 600s)...
-   [aws] PASS - <h1>fkt / dev / aws</h1>
+   [aws] waiting for http://dojo-dev-aws-alb-....elb.amazonaws.com (up to 600s)...
+   [aws] PASS - <h1>dojo / dev / aws</h1>
    ```
 
    Optional: open a shell on the VM without SSH (needs the AWS Session Manager plugin):
@@ -259,15 +268,15 @@ A 1-hour test costs roughly USD 0.15. Confirm with the [AWS Pricing Calculator](
 
    Takes ~3-5 minutes. Expected: `Destroy complete! Resources: 38 destroyed.`
 
-6. Verify nothing is left  **[FREE - READ-ONLY]**:
+6. Verify nothing is left  **[FREE - READ-ONLY]** - `bash scripts/verify-clean.sh aws` runs all of these (and more) in one go, or by hand:
 
    ```bash
    cd envs/dev && tofu state list | wc -l          # 0
    aws ec2 describe-nat-gateways --region ap-southeast-1 \
-     --filter Name=tag:project,Values=fkt Name=state,Values=available,pending --query 'NatGateways[].NatGatewayId'   # []
-   aws ec2 describe-addresses --region ap-southeast-1 --filters Name=tag:project,Values=fkt --query 'Addresses[].PublicIp'   # []  (unattached EIPs keep billing!)
-   aws elbv2 describe-load-balancers --region ap-southeast-1 --query "LoadBalancers[?starts_with(LoadBalancerName,'fkt-dev')].LoadBalancerName"   # []
-   aws ec2 describe-instances --region ap-southeast-1 --filters Name=tag:project,Values=fkt Name=instance-state-name,Values=running,pending,stopped --query 'Reservations[].Instances[].InstanceId'   # []
+     --filter Name=tag:project,Values=dojo Name=state,Values=available,pending --query 'NatGateways[].NatGatewayId'   # []
+   aws ec2 describe-addresses --region ap-southeast-1 --filters Name=tag:project,Values=dojo --query 'Addresses[].PublicIp'   # []  (unattached EIPs keep billing!)
+   aws elbv2 describe-load-balancers --region ap-southeast-1 --query "LoadBalancers[?starts_with(LoadBalancerName,'dojo-dev')].LoadBalancerName"   # []
+   aws ec2 describe-instances --region ap-southeast-1 --filters Name=tag:project,Values=dojo Name=instance-state-name,Values=running,pending,stopped --query 'Reservations[].Instances[].InstanceId'   # []
    ```
 
 **Pass criteria:** smoke test prints `PASS`, destroy completes, all five checks are empty.
@@ -300,7 +309,7 @@ Extra cost on top of Tier 3: EKS control plane **USD 0.10/h** + one spot t3.medi
 2. Apply (RDS takes ~5-10 min). Verify:
    - `tofu output -json clouds | jq .aws.database` -> endpoint, port 5432, `password_reference` = a Secrets Manager ARN; read it with `aws secretsmanager get-secret-value --secret-id <arn>`.
    - Connect from the VM (Tier 3 step 4 shell): `sudo apt-get install -y postgresql-client && psql "host=<endpoint> user=app_admin dbname=app sslmode=require"`.
-   - `aws ecr get-login-password | docker login --username AWS --password-stdin <registry url>`; push any image to `<url>/fkt-dev-aws/app:test`.
+   - `aws ecr get-login-password | docker login --username AWS --password-stdin <registry url>`; push any image to `<url>/dojo-dev-aws/app:test`.
 3. Destroy. In dev the DB is deleted without a final snapshot and ECR repositories are force-deleted (prod keeps both).
 
 Extra cost: db.t4g.micro instance + 20 GB storage + ECR storage (cents per GB-month).
@@ -311,9 +320,9 @@ Declare **only** the cloud under test in `clouds` (comment out `aws` to avoid pa
 
 | Cloud | Login + IDs | Specific checks | Cost notes | Leftover check |
 | --- | --- | --- | --- | --- |
-| **Azure** | `az login`; `account_id` = subscription ID; your identity needs **Owner** (role assignments) | `make smoke`; AKS: `az aks get-credentials ...` then `kubectl get nodes` | AKS Free tier = no control-plane fee (Standard only in prod); NAT gateway, Standard LB, public IPs and VMs bill hourly; PostgreSQL B1ms when DB on | `az group list --tag project=fkt -o table` -> empty (also the `MC_*` AKS node group) |
+| **Azure** | `az login`; `account_id` = subscription ID; your identity needs **Owner** (role assignments) | `make smoke`; AKS: `az aks get-credentials ...` then `kubectl get nodes` | AKS Free tier = no control-plane fee (Standard only in prod); NAT gateway, Standard LB, public IPs and VMs bill hourly; PostgreSQL B1ms when DB on | `az group list --tag project=dojo -o table` -> empty (also the `MC_*` AKS node group) |
 | **GCP** | `gcloud auth application-default login`; `account_id` = project ID (billing enabled) | First apply enables APIs (takes 1-2 min); `make smoke` (global LB needs ~5-10 min to propagate); GKE: `gcloud container clusters get-credentials ...` | One zonal GKE cluster per billing account is covered by the GKE free-tier credit (USD 74.40/month); Cloud NAT, forwarding rule, VMs, Cloud SQL bill | `gcloud compute instances list`, `gcloud container clusters list`, `gcloud sql instances list` -> empty |
-| **Tencent** | `export TENCENTCLOUD_SECRET_ID=... TENCENTCLOUD_SECRET_KEY=...` | Check instance families exist in Bangkok first: `tccli cvm DescribeZoneInstanceConfigInfos --region ap-bangkok` and override `clouds.tencentcloud.instance_types` if `S5.*` is not offered; TKE version: `tccli tke DescribeVersions --region ap-bangkok` | NAT gateway, EIP, CLB, CVM pay-as-you-go hourly; TKE management fee by cluster level; TCR Enterprise billed hourly | `tccli cvm DescribeInstances --region ap-bangkok`, `tccli vpc DescribeNatGateways --region ap-bangkok` -> no `fkt-` items |
+| **Tencent** | `export TENCENTCLOUD_SECRET_ID=... TENCENTCLOUD_SECRET_KEY=...` | Check instance families exist in Bangkok first: `tccli cvm DescribeZoneInstanceConfigInfos --region ap-bangkok` and override `clouds.tencentcloud.instance_types` if `S5.*` is not offered; TKE version: `tccli tke DescribeVersions --region ap-bangkok` | NAT gateway, EIP, CLB, CVM pay-as-you-go hourly; TKE management fee by cluster level; TCR Enterprise billed hourly | `tccli cvm DescribeInstances --region ap-bangkok`, `tccli vpc DescribeNatGateways --region ap-bangkok` -> no `dojo-` items |
 
 ### 4d. Promote through environments
 

@@ -55,6 +55,8 @@ make destroy ENV=dev
 
 Run `make help` for every target. `[FREE]` targets never create resources.
 
+**Step-by-step per cloud** (profile setup -> provision -> destroy -> verify nothing is left): [docs/runbooks](docs/runbooks/README.md) - [AWS](docs/runbooks/aws.md) · [Azure](docs/runbooks/azure.md) · [GCP](docs/runbooks/gcp.md) · [Tencent Cloud](docs/runbooks/tencentcloud.md).
+
 ---
 
 ## Architecture
@@ -117,7 +119,7 @@ Each `envs/<env>/main.tf` uses **two levels of `for_each`**:
 | `provider "<cloud>" { alias = "by_cloud", for_each = ... }` | clouds **declared** in `clouds` | A cloud that is not declared gets **no provider instance**, so it never asks for credentials. An AWS-only env needs only AWS credentials. (Provider `for_each` is an OpenTofu >= 1.9 feature.) |
 | `module "<cloud>" { for_each = ... }` | clouds **enabled** (`enabled = true`, the default) | Creates the resources. A declared-but-disabled cloud keeps its provider alive so its resources can still be destroyed cleanly. |
 
-`modules/platform` has **no providers at all**: it validates the inputs, picks the environment profile and derives, per enabled cloud, the name (`fkt-dev-aws`), zones, effective features, tags and VM first-boot script. That map is what the module `for_each` iterates over.
+`modules/platform` has **no providers at all**: it validates the inputs, picks the environment profile and derives, per enabled cloud, the name (`dojo-dev-aws`), zones, effective features, tags and VM first-boot script. That map is what the module `for_each` iterates over.
 
 All four cloud stacks share **one input/output interface** (`modules/_interface/variables.tf`, copied into each `modules/<cloud>/stack/`), which is what makes them interchangeable.
 
@@ -174,7 +176,7 @@ Every block can be switched off with `features` (globally or per cloud). How the
 | Building block | AWS | Azure | GCP | Tencent Cloud |
 | --- | --- | --- | --- | --- |
 | Network | VPC, 3 subnet tiers per AZ, IGW, route tables | Resource group, VNet, 4 subnets (public, private, aks, database) | Custom VPC, 1 regional subnet + pods/services ranges | VPC, 3 subnet tiers per zone, route table |
-| Egress (`nat_gateway`) | NAT gateway (1, or 1 per AZ in prod) + EIP | NAT gateway + public IP | Cloud Router + Cloud NAT | NAT gateway + EIP |
+| Egress (`nat_gateway`) | NAT gateway (1, or 1 per AZ in prod) + EIP | NAT gateway + public IP | Cloud Router + Cloud NAT | Standard NAT gateway + EIP |
 | VMs (`compute`) | EC2 Ubuntu 24.04, IMDSv2, SSM access, encrypted gp3 | Linux VM Ubuntu 24.04, NSG, SSH key | Compute Engine Ubuntu 24.04, shielded VM, OS Login + IAP | CVM Ubuntu 24.04 (pay-as-you-go) |
 | Load balancer (`load_balancer`) | ALB HTTP :80 -> target group | Standard LB TCP :80 + HTTP probe | Global external Application LB HTTP :80 | CLB TCP :80 + HTTP health check |
 | Kubernetes (`kubernetes`) | EKS (access entries) + managed node group | AKS (Azure CNI overlay, workload identity) | GKE Standard, private nodes, Workload Identity | TKE managed cluster (GR) + node pool |
@@ -249,8 +251,10 @@ Override single fields per environment with `profile_overrides = { vm_count = 3 
 │   └── tencentcloud/
 ├── scripts/
 │   ├── check.sh               # zero-cost verification (used by make check and CI)
+│   ├── verify-clean.sh        # read-only "is anything left / still billing?" check per cloud
 │   ├── cost-report.py         # lists billable resources in a plan before you apply
 │   └── smoke-test.sh          # post-apply HTTP check of every load balancer
+├── docs/runbooks/             # per-cloud provision + destroy runbooks
 ├── .github/workflows/tofu-ci.yml  # runs check.sh on every PR (no cloud credentials)
 ├── Makefile
 ├── README.md
@@ -267,7 +271,7 @@ All per-environment settings live in `envs/<env>/terraform.tfvars`. Full types a
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `project` | - | 2-8 lowercase chars, prefix of every name (`fkt` -> `fkt-dev-aws-alb`). |
+| `project` | - | 2-8 lowercase chars, prefix of every name (`dojo` -> `dojo-dev-aws-alb`). |
 | `clouds` | - | Map keyed by `aws`, `azure`, `gcp`, `tencentcloud`. Per entry: `region`, `network_cidr` (required); `enabled` (true), `account_id`, `zones`, `kubernetes_version`, `features`, `instance_types` (optional). |
 | `features` | nat, compute, LB, K8s on; database, registry off | Building blocks for every enabled cloud. |
 | `admin_cidrs` | `[]` | Who may reach Kubernetes APIs (and TCR push). Required when Kubernetes is on; `0.0.0.0/0` is rejected. |
@@ -323,7 +327,7 @@ plan  { method = method.aes_gcm.main }'
 | `make check`, `tofu fmt/validate/test`, CI workflow | **Free** - mocked providers, no credentials, no API calls |
 | `tofu init`, `tofu plan`, `make plan`, `make cost` | **Free** - plan only reads from cloud APIs |
 | `tofu apply`, `make apply` | **Billed** from the moment resources exist, until destroyed |
-| `tofu destroy`, `make destroy` | Stops the bill (verify afterwards - TESTPLAN Tier 3 step 6) |
+| `tofu destroy`, `make destroy` | Stops the bill (verify afterwards with `bash scripts/verify-clean.sh <cloud>`) |
 
 Built-in guardrails:
 

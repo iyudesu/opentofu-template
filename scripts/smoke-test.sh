@@ -8,7 +8,7 @@
 set -uo pipefail
 ENV="${1:?usage: smoke-test.sh <dev|sit|uat|prod>}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$ROOT/envs/$ENV"
+cd "$ROOT/envs/$ENV" || { echo "no such environment: envs/$ENV"; exit 1; }
 
 command -v jq >/dev/null || { echo "jq is required (brew install jq)"; exit 1; }
 ENDPOINTS=$(tofu output -json endpoints)

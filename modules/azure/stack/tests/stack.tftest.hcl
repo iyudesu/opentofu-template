@@ -83,7 +83,7 @@ mock_provider "tls" {
 }
 
 variables {
-  name         = "fkt-dev-azure"
+  name         = "dojo-dev-azure"
   environment  = "dev"
   region       = "southeastasia"
   zones        = ["1", "2"]
@@ -134,7 +134,7 @@ run "all_features_dev_profile" {
     error_message = "Registry repository map is wrong."
   }
   assert {
-    condition     = output.summary.kubernetes.kubeconfig_command == "az aks get-credentials --resource-group fkt-dev-azure-rg --name fkt-dev-azure-aks"
+    condition     = output.summary.kubernetes.kubeconfig_command == "az aks get-credentials --resource-group dojo-dev-azure-rg --name dojo-dev-azure-aks"
     error_message = "kubeconfig command is wrong."
   }
 }

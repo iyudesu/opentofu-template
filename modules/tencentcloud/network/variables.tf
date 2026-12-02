@@ -21,9 +21,21 @@ variable "nat_enabled" {
   default = true
 }
 
+variable "nat_product_version" {
+  description = "2 = Standard NAT (recommended, cheaper), 1 = Classic NAT."
+  type        = number
+  default     = 2
+
+  validation {
+    condition     = contains([1, 2], var.nat_product_version)
+    error_message = "nat_product_version must be 1 (Classic) or 2 (Standard)."
+  }
+}
+
 variable "nat_bandwidth_mbps" {
-  type    = number
-  default = 100
+  description = "Classic NAT only."
+  type        = number
+  default     = 100
 }
 
 variable "tags" {

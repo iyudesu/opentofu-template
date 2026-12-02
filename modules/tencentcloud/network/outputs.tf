@@ -21,3 +21,7 @@ output "database_subnet_ids" {
 output "nat_public_ips" {
   value = tencentcloud_eip.nat[*].public_ip
 }
+
+output "nat_product_version" {
+  value = var.nat_product_version
+}

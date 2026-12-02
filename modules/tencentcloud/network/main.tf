@@ -56,7 +56,9 @@ resource "tencentcloud_subnet" "database" {
   tags              = merge(var.tags, { tier = "database" })
 }
 
-# ---- NAT (COST: NAT gateway hourly fee + EIP traffic) ---------------------
+# ---- NAT (COST: Standard NAT ~USD 0.043/h + 0.043 per CU in Bangkok) --------
+# nat_product_version = 2 (Standard) is ~3x cheaper than the provider default
+# (1 = Classic, from USD 0.14/h) and is Tencent's recommended type.
 resource "tencentcloud_eip" "nat" {
   count = var.nat_enabled ? 1 : 0
   name  = "${var.name}-nat-eip"
@@ -64,12 +66,14 @@ resource "tencentcloud_eip" "nat" {
 }
 
 resource "tencentcloud_nat_gateway" "this" {
-  count            = var.nat_enabled ? 1 : 0
-  name             = "${var.name}-nat"
-  vpc_id           = tencentcloud_vpc.this.id
-  assigned_eip_set = [tencentcloud_eip.nat[0].public_ip]
-  bandwidth        = var.nat_bandwidth_mbps
-  tags             = var.tags
+  count               = var.nat_enabled ? 1 : 0
+  name                = "${var.name}-nat"
+  vpc_id              = tencentcloud_vpc.this.id
+  assigned_eip_set    = [tencentcloud_eip.nat[0].public_ip]
+  nat_product_version = var.nat_product_version
+  # Standard NAT sizes itself (5000 Mbps / 2M connections); bandwidth applies to Classic only.
+  bandwidth = var.nat_product_version == 1 ? var.nat_bandwidth_mbps : null
+  tags      = var.tags
 }
 
 resource "tencentcloud_route_table_entry" "private_nat" {

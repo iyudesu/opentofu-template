@@ -11,7 +11,7 @@ terraform {
 
   # --- AWS S3 (native S3 locking, no DynamoDB table needed) ------------------
   # backend "s3" {
-  #   bucket       = "fkt-tofu-state"
+  #   bucket       = "dojo-tofu-state"
   #   key          = "platform/sit/terraform.tfstate"
   #   region       = "ap-southeast-1"
   #   encrypt      = true
@@ -21,20 +21,20 @@ terraform {
   # --- Tencent Cloud COS ------------------------------------------------------
   # backend "cos" {
   #   region = "ap-bangkok"
-  #   bucket = "fkt-tofu-state-1250000000" # bucket name must end with your APPID
+  #   bucket = "dojo-tofu-state-1250000000" # bucket name must end with your APPID
   #   prefix = "platform/sit"
   # }
 
   # --- Google Cloud Storage ---------------------------------------------------
   # backend "gcs" {
-  #   bucket = "fkt-tofu-state"
+  #   bucket = "dojo-tofu-state"
   #   prefix = "platform/sit"
   # }
 
   # --- Azure Storage ----------------------------------------------------------
   # backend "azurerm" {
   #   resource_group_name  = "tfstate-rg"
-  #   storage_account_name = "fkttofustate"
+  #   storage_account_name = "dojotofustate"
   #   container_name       = "tfstate"
   #   key                  = "platform/sit.tfstate"
   # }
