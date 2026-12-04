@@ -115,7 +115,7 @@ Expected: `Plan: 23 to add, 0 to change, 0 to destroy.` and in the cost report:
 ## 4. Provision phase 1 - network + VM + load balancer  [COSTS]
 
 ```bash
-make apply ENV=dev            # type "dev" to confirm
+make apply ENV=dev            # type "dev" to confirm, if error mismatch -> delete terraform.tfvars temporarily
 ```
 
 ~5-8 min. Expected: `Apply complete! Resources: 23 added, 0 changed, 0 destroyed.`
